@@ -4,6 +4,12 @@ Standalone cloud SaaS for constraint-driven well trajectory planning, anti-colli
 
 **Product boundary:** EngiWell Trajectory is a separate SaaS product line. It has its own application code, PostgreSQL database, deployment, product entitlement model and release lifecycle. It may reuse the same EngiWell Supabase Auth tenant for a common identity experience, but it does **not** read or write WellLens application tables directly.
 
+## v0.1.2 deployment update
+
+This complete package includes the v0.1.1 build corrections and the Next.js 16/Supabase session-refresh fix, with explicitly typed cookie callbacks. See `RELEASE-v0.1.2.md` for deployment and testing instructions.
+
+For an existing, already initialised Trajectory database, use the normal Render build command `npm install && npx prisma generate && npm run build` and start command `npm run start`. No database schema changes are included. Do not repeat `prisma db push` on routine deployments. The application remains an evaluation build; keep `AUTH_MODE=supabase` explicitly configured on Render and do not enable the WellLens bridge or use operational well data until security and engineering acceptance checks are complete.
+
 ## Implemented scope
 
 The codebase implements the development specification through the v1.4 product architecture:
