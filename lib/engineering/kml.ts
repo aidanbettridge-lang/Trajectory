@@ -1,0 +1,2 @@
+import type {SurveyStation} from "./types";
+export function surveyToKml(s:SurveyStation[],origin:{latitude:number;longitude:number}){const c=s.map(x=>{const lat=origin.latitude+x.north/111320,lon=origin.longitude+x.east/(111320*Math.cos(origin.latitude*Math.PI/180));return `${lon},${lat},${-x.tvd}`}).join(" ");return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>EngiWell Trajectory</name><LineString><altitudeMode>absolute</altitudeMode><coordinates>${c}</coordinates></LineString></Placemark></Document></kml>`;}

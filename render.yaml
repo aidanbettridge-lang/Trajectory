@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: engiwell-trajectory
+    env: node
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+  - type: web
+    name: engiwell-trajectory-uncertainty
+    env: python
+    rootDir: services/uncertainty
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
