@@ -1,6 +1,6 @@
 {
   "name": "engiwell-trajectory-saas",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Standalone EngiWell Trajectory SaaS - constraint-driven well trajectory planning, anti-collision and optimisation",
@@ -34,7 +34,6 @@
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "ws": "8.21.0",
     "xlsx": "0.18.5",
     "zod": "3.23.8",
     "puppeteer": "22.15.0"
