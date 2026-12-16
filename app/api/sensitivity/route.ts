@@ -1,0 +1,2 @@
+import {NextResponse} from "next/server";import {prisma} from "@/lib/db/prisma";import {requirePlan} from "@/lib/auth/access";import {runSensitivity} from "@/lib/engineering/scenarios";
+export async function POST(req:Request){const b=await req.json();await requirePlan(String(b.planId),true);const results=runSensitivity(b.input,b.variables||[]),row=await prisma.sensitivityRun.create({data:{planId:String(b.planId),name:String(b.name||"Sensitivity"),variables:b.variables||[],results:results as any,status:"complete"}});return NextResponse.json({id:row.id,results});}

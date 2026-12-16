@@ -1,0 +1,2 @@
+import Image from "next/image";import {AuthForm} from "@/components/auth/AuthForm";import {env} from "@/lib/config/env";
+export default function Login(){return <main className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_80%_20%,#eaf7ed,transparent_45%)] p-5"><div className="flex w-full max-w-md flex-col items-center gap-5"><Image src="/engiwell-logo.png" alt="EngiWell" width={210} height={80} className="h-12 w-auto object-contain"/><AuthForm mode="login" demo={env.authMode==="demo"}/></div></main>}

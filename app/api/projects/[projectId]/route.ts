@@ -1,0 +1,2 @@
+import {NextResponse} from "next/server";import {prisma} from "@/lib/db/prisma";import {requireProject} from "@/lib/auth/access";
+export async function GET(_:Request,{params}:{params:Promise<{projectId:string}>}){const {projectId}=await params;const {project}=await requireProject(projectId);const data=await prisma.project.findUnique({where:{id:project.id},include:{wells:{include:{wellbores:true}},plans:{include:{well:true,wellbore:true},orderBy:{updatedAt:"desc"}},formations:true,faults:true,spatialFeatures:true}});return NextResponse.json(data);}
