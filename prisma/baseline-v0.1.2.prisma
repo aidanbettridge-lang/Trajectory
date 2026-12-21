@@ -1,0 +1,497 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Organisation {
+  id                 String                     @id @default(cuid())
+  name               String
+  slug               String                     @unique
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  memberships        Membership[]
+  projects           Project[]
+  wells              Well[]
+  plans              TrajectoryPlan[]
+  entitlements       ProductEntitlement[]
+  externalLinks      ExternalOrganisationLink[]
+  auditEvents        AuditEvent[]
+}
+
+model User {
+  id             String       @id @default(cuid())
+  email          String       @unique
+  name           String
+  supabaseUserId String?      @unique
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  memberships    Membership[]
+  auditEvents    AuditEvent[]
+}
+
+model Membership {
+  id        String       @id @default(cuid())
+  userId    String
+  orgId     String
+  role      String       @default("engineer")
+  status    String       @default("active")
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org       Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+  @@index([orgId, status])
+}
+
+model ProductEntitlement {
+  id         String       @id @default(cuid())
+  orgId      String
+  product    String       @default("trajectory")
+  status     String       @default("beta")
+  startsAt   DateTime?
+  endsAt     DateTime?
+  source     String       @default("beta")
+  metadata   Json?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  org        Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, product])
+}
+
+model Project {
+  id              String           @id @default(cuid())
+  orgId           String
+  name            String
+  fieldName       String?
+  description     String?
+  crsEpsg         Int?
+  crsName         String?
+  datum            String?
+  verticalDatum    String?
+  units            String           @default("metric")
+  gridConvergence  Float?
+  declination      Float?
+  surfaceElevation Float?
+  kbElevation      Float?
+  metadata         Json?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  org              Organisation     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  wells            Well[]
+  plans            TrajectoryPlan[]
+  formations       Formation[]
+  faults           Fault[]
+  spatialFeatures  SpatialFeature[]
+
+  @@index([orgId, updatedAt])
+}
+
+model Well {
+  id                  String           @id @default(cuid())
+  orgId               String
+  projectId           String
+  name                String
+  status              String           @default("planned")
+  surfaceNorth        Float            @default(0)
+  surfaceEast         Float            @default(0)
+  surfaceTvd          Float            @default(0)
+  latitude            Float?
+  longitude           Float?
+  externalSource      String?
+  externalWellId      String?
+  metadata            Json?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  org                 Organisation     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project             Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  wellbores           Wellbore[]
+  plans               TrajectoryPlan[]
+  offsetLinks         OffsetLink[]      @relation("SubjectWell")
+  offsetReferences    OffsetLink[]      @relation("OffsetWell")
+
+  @@index([orgId, projectId])
+  @@unique([orgId, externalSource, externalWellId])
+}
+
+model Wellbore {
+  id            String          @id @default(cuid())
+  wellId        String
+  name          String
+  status        String          @default("planned")
+  parentId      String?
+  kickoffMd     Float?
+  metadata      Json?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  well          Well            @relation(fields: [wellId], references: [id], onDelete: Cascade)
+  parent        Wellbore?       @relation("WellboreBranches", fields: [parentId], references: [id], onDelete: SetNull)
+  branches      Wellbore[]      @relation("WellboreBranches")
+  plans         TrajectoryPlan[]
+  surveySets    SurveyDataset[]
+
+  @@index([wellId])
+}
+
+model TrajectoryPlan {
+  id             String             @id @default(cuid())
+  orgId          String
+  projectId      String
+  wellId         String
+  wellboreId     String
+  name           String
+  status         String             @default("draft")
+  activeRevision Int                @default(0)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  org            Organisation       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project        Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  well           Well               @relation(fields: [wellId], references: [id], onDelete: Cascade)
+  wellbore       Wellbore           @relation(fields: [wellboreId], references: [id], onDelete: Cascade)
+  revisions      PlanRevision[]
+  scenarios      Scenario[]
+  sensitivityRuns SensitivityRun[]
+  assumptions    Assumption[]
+  offsetLinks    OffsetLink[]
+  actualSurveys  ActualSurvey[]
+
+  @@index([orgId, projectId, updatedAt])
+}
+
+model PlanRevision {
+  id                    String              @id @default(cuid())
+  planId                String
+  revision              Int
+  label                 String              @default("Rev 0")
+  status                String              @default("draft")
+  reason                String?
+  sourceRevisionId      String?
+  calculationEngine     String              @default("engiwell-trajectory-core")
+  calculationVersion    String              @default("0.1.0")
+  surveyDatasetId       String?             @unique
+  designSummary         Json?
+  validationSummary     Json?
+  optimisationSummary   Json?
+  approvedAt            DateTime?
+  createdBy             String?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  plan                  TrajectoryPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  sourceRevision        PlanRevision?       @relation("RevisionSource", fields: [sourceRevisionId], references: [id], onDelete: SetNull)
+  derivedRevisions      PlanRevision[]      @relation("RevisionSource")
+  surveyDataset         SurveyDataset?      @relation("PlanSurvey", fields: [surveyDatasetId], references: [id], onDelete: SetNull)
+  targets               Target[]
+  waypoints             Waypoint[]
+  sections              TrajectorySection[]
+  constraints           EngineeringConstraint[]
+  casingPoints          CasingPoint[]
+  surveyProgramme       SurveyProgrammeInterval[]
+  antiCollisionResults  AntiCollisionResult[]
+
+  @@unique([planId, revision])
+  @@index([planId, status])
+}
+
+model SurveyDataset {
+  id                String           @id @default(cuid())
+  wellboreId        String?
+  name              String
+  kind              String           @default("plan")
+  source            String           @default("engiwell")
+  stations          Json
+  stationCount      Int              @default(0)
+  units             String           @default("metric")
+  errorModel        String?
+  errorModelRevision String?
+  sourceMetadata    Json?
+  qualityClass      String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  wellbore          Wellbore?        @relation(fields: [wellboreId], references: [id], onDelete: SetNull)
+  planRevision      PlanRevision?     @relation("PlanSurvey")
+  actualSurveys     ActualSurvey[]
+
+  @@index([wellboreId, kind])
+}
+
+model Target {
+  id                String        @id @default(cuid())
+  revisionId        String
+  name              String
+  type              String        @default("point")
+  geometry          Json
+  tolerance         Json?
+  entryConstraints  Json?
+  priority          Int           @default(100)
+  isHard            Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  revision          PlanRevision  @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId])
+}
+
+model Waypoint {
+  id          String        @id @default(cuid())
+  revisionId  String
+  name        String
+  north       Float
+  east        Float
+  tvd         Float
+  tolerance   Float         @default(0)
+  incMin      Float?
+  incMax      Float?
+  aziMin      Float?
+  aziMax      Float?
+  isHard      Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  revision    PlanRevision  @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId])
+}
+
+model TrajectorySection {
+  id          String        @id @default(cuid())
+  revisionId  String
+  orderIndex  Int
+  type        String
+  locked      Boolean       @default(false)
+  parameters  Json
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  revision    PlanRevision  @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@unique([revisionId, orderIndex])
+}
+
+model EngineeringConstraint {
+  id          String        @id @default(cuid())
+  revisionId  String
+  name        String
+  category    String
+  scope       Json
+  rule        Json
+  isHard      Boolean       @default(true)
+  priority    Int           @default(100)
+  enabled     Boolean       @default(true)
+  note        String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  revision    PlanRevision  @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId, category])
+}
+
+model Formation {
+  id           String       @id @default(cuid())
+  projectId    String
+  name         String
+  type         String       @default("horizontal")
+  geometry     Json
+  colour       String?
+  properties   Json?
+  constraints  Json?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model CasingPoint {
+  id          String        @id @default(cuid())
+  revisionId  String
+  name        String
+  sizeLabel   String?
+  exactTvd    Float?
+  minTvd      Float?
+  maxTvd      Float?
+  constraints Json?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  revision    PlanRevision  @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId])
+}
+
+model SurveyProgrammeInterval {
+  id             String        @id @default(cuid())
+  revisionId     String
+  mdFrom         Float
+  mdTo           Float
+  toolName       String
+  errorModel     String
+  modelRevision  String?
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  revision       PlanRevision  @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId, mdFrom])
+}
+
+model Fault {
+  id          String       @id @default(cuid())
+  projectId   String
+  name        String
+  geometry    Json
+  constraints Json?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model SpatialFeature {
+  id          String       @id @default(cuid())
+  projectId   String
+  name        String
+  category    String
+  geometry    Json
+  buffer      Float?
+  rule        Json?
+  source      String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, category])
+}
+
+model OffsetLink {
+  id                  String          @id @default(cuid())
+  planId              String
+  subjectWellId       String
+  offsetWellId        String?
+  externalSource      String?
+  externalWellId      String?
+  externalSurveyId    String?
+  surveySnapshot      Json?
+  dataQuality         String          @default("B")
+  uncertaintySettings Json?
+  included            Boolean         @default(true)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  plan                 TrajectoryPlan  @relation(fields: [planId], references: [id], onDelete: Cascade)
+  subjectWell          Well            @relation("SubjectWell", fields: [subjectWellId], references: [id], onDelete: Cascade)
+  offsetWell           Well?           @relation("OffsetWell", fields: [offsetWellId], references: [id], onDelete: SetNull)
+
+  @@index([planId, included])
+}
+
+model AntiCollisionResult {
+  id                   String       @id @default(cuid())
+  revisionId           String
+  offsetKey            String
+  offsetName           String
+  subjectMd             Float
+  offsetMd              Float
+  centreDistance        Float
+  horizontalSeparation  Float?
+  verticalSeparation    Float?
+  separationFactor      Float?
+  orientedSeparationFactor Float?
+  minimumAllowable      Float?
+  status                String       @default("screening")
+  method                String       @default("geometric")
+  calculationMetadata   Json?
+  createdAt             DateTime     @default(now())
+  revision              PlanRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId, centreDistance])
+}
+
+model ActualSurvey {
+  id             String          @id @default(cuid())
+  planId         String
+  datasetId      String
+  name           String
+  importedAt     DateTime        @default(now())
+  metadata       Json?
+  plan           TrajectoryPlan  @relation(fields: [planId], references: [id], onDelete: Cascade)
+  dataset        SurveyDataset   @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+
+  @@index([planId, importedAt])
+}
+
+model Scenario {
+  id             String          @id @default(cuid())
+  planId         String
+  name           String
+  sourceRevisionId String?
+  inputOverrides Json
+  resultSummary  Json?
+  survey         Json?
+  score          Float?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  plan           TrajectoryPlan  @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, score])
+}
+
+model SensitivityRun {
+  id            String          @id @default(cuid())
+  planId        String
+  name          String
+  variables     Json
+  results       Json?
+  status        String          @default("complete")
+  createdAt     DateTime        @default(now())
+  plan          TrajectoryPlan  @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, createdAt])
+}
+
+model Assumption {
+  id          String          @id @default(cuid())
+  planId      String
+  description String
+  source      String?
+  impact      String?
+  status      String          @default("open")
+  createdBy   String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  plan        TrajectoryPlan  @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, status])
+}
+
+model ExternalOrganisationLink {
+  id                    String       @id @default(cuid())
+  orgId                 String
+  provider              String       @default("welllens")
+  externalOrganisationId String
+  displayName           String?
+  enabled               Boolean      @default(true)
+  metadata              Json?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  org                   Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, provider])
+}
+
+model AuditEvent {
+  id        String       @id @default(cuid())
+  orgId     String
+  userId    String?
+  action    String
+  entityType String
+  entityId  String?
+  details   Json?
+  createdAt DateTime     @default(now())
+  org       Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user      User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, createdAt])
+}

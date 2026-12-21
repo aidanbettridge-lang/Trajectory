@@ -1,2 +1,4 @@
-import {NextResponse} from "next/server";import {prisma} from "@/lib/db/prisma";import {requirePlan} from "@/lib/auth/access";
-export async function POST(req:Request){const b=await req.json(),{session}=await requirePlan(String(b.planId),true);const s=await prisma.scenario.create({data:{planId:String(b.planId),name:String(b.name||"Scenario"),sourceRevisionId:b.sourceRevisionId||null,inputOverrides:b.inputOverrides||{},resultSummary:b.resultSummary||null,survey:b.survey||null,score:b.score==null?null:Number(b.score)}});await prisma.auditEvent.create({data:{orgId:session.orgId,userId:session.userId,action:"scenario.saved",entityType:"Scenario",entityId:s.id}});return NextResponse.json(s,{status:201});}
+import {NextResponse} from "next/server";
+const disabled=()=>NextResponse.json({error:"This legacy endpoint is disabled in v0.2.0. Use the standalone design workspace; advanced and WellLens functionality is deferred."},{status:410});
+export async function POST(){return disabled();}
+export async function GET(){return disabled();}

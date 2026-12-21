@@ -19,22 +19,30 @@ async function demoSession():Promise<AppSession>{
 
 async function supabaseSession():Promise<AppSession|null>{
   const sb=await createSupabaseServerClient();
-  const {data:{user}}=await sb.auth.getUser();
-  if(!user?.email)return null;
-  const appUser=await prisma.user.upsert({where:{email:user.email.toLowerCase()},update:{supabaseUserId:user.id,name:(user.user_metadata?.full_name||user.user_metadata?.name||user.email).toString()},create:{email:user.email.toLowerCase(),name:(user.user_metadata?.full_name||user.user_metadata?.name||user.email).toString(),supabaseUserId:user.id}});
-  let membership=await prisma.membership.findFirst({where:{userId:appUser.id,status:"active"},include:{org:true},orderBy:{createdAt:"asc"}});
-  if(!membership){
-    const base=(appUser.name||appUser.email.split("@")[0])+" Workspace";
-    let slug=slugify(base); let n=1;
-    while(await prisma.organisation.findUnique({where:{slug}})){slug=`${slugify(base)}-${++n}`;}
-    const org=await prisma.organisation.create({data:{name:base,slug,entitlements:{create:{product:"trajectory",status:env.betaMode?"beta":"trial",source:env.betaMode?"beta":"signup"}}}});
-    membership=await prisma.membership.create({data:{userId:appUser.id,orgId:org.id,role:"owner",status:"active"},include:{org:true}});
+  const {data:{user},error}=await sb.auth.getUser();
+  if(error||!user?.email||!user.email_confirmed_at)return null;
+  let appUser=await prisma.user.findUnique({where:{supabaseUserId:user.id}});
+  if(!appUser){
+    if(!env.signupEnabled)return null;
+    // Never claim an existing application identity based on email alone.
+    const legacy=await prisma.user.findUnique({where:{email:user.email.toLowerCase()}});
+    if(legacy)throw new Error("Existing account requires administrator identity reconciliation.");
+    const name=String(user.user_metadata?.full_name||user.user_metadata?.name||user.email).slice(0,200);
+    try{appUser=await prisma.$transaction(async tx=>{
+      const created=await tx.user.create({data:{email:user.email!.toLowerCase(),supabaseUserId:user.id,name}});
+      const org=await tx.organisation.create({data:{name:name+" Workspace",slug:"workspace-"+user.id,entitlements:{create:{product:"trajectory",status:env.betaMode?"beta":"trial",startsAt:new Date(),endsAt:env.betaMode?null:new Date(Date.now()+14*86400000),source:env.betaMode?"beta":"signup"}}}});
+      await tx.membership.create({data:{userId:created.id,orgId:org.id,role:"owner",status:"active"}});return created;
+    });}catch(e){appUser=await prisma.user.findUnique({where:{supabaseUserId:user.id}});if(!appUser)throw e;}
   }
+  // Revoked users do not get a new workspace automatically.
+  const membership=await prisma.membership.findFirst({where:{userId:appUser.id,status:"active"},include:{org:true},orderBy:{createdAt:"asc"}});
+  if(!membership||!["owner","admin","engineer","editor","viewer"].includes(membership.role))return null;
   return{userId:appUser.id,email:appUser.email,name:appUser.name,orgId:membership.orgId,orgName:membership.org.name,role:membership.role};
 }
 
 export async function getSession():Promise<AppSession|null>{
-  if(env.authMode==="demo")return demoSession();
+  if(env.authMode==="demo"){if(process.env.NODE_ENV==="production"||process.env.RENDER)throw new Error("Demo authentication is disabled on hosted services.");return demoSession();}
+  if(env.authMode!=="supabase")throw new Error("Invalid AUTH_MODE.");
   return supabaseSession();
 }
 export async function requireSession(){const s=await getSession();if(!s)redirect("/login");return s;}

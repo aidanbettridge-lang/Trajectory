@@ -1,2 +1,3 @@
-import {NextResponse} from "next/server";import {requirePlan} from "@/lib/auth/access";import {replanFromStation} from "@/lib/engineering/operations";
-export async function POST(req:Request){const b=await req.json();await requirePlan(String(b.planId),true);try{const candidates=replanFromStation(b.actual,Number(b.stationMd),b.target,{maxDls:Number(b.maxDls||3),maxInc:b.maxInc==null?undefined:Number(b.maxInc),aziMin:b.aziMin==null?undefined:Number(b.aziMin),aziMax:b.aziMax==null?undefined:Number(b.aziMax),buildRates:b.buildRates||[1.5,2,2.5,3],formations:b.formations||[],casing:b.casing||[],waypoints:b.waypoints||[],offsets:b.offsets||[],stationStep:20});return NextResponse.json({candidates});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Replan failed."},{status:422})}}
+import {NextResponse} from "next/server";
+const disabled=()=>NextResponse.json({error:"This legacy endpoint is disabled in v0.2.0. Use the standalone design workspace; advanced and WellLens functionality is deferred."},{status:410});
+export async function POST(){return disabled();}

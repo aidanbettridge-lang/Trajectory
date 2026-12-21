@@ -99,9 +99,9 @@ model Well {
   projectId           String
   name                String
   status              String           @default("planned")
-  surfaceNorth        Float            @default(0)
-  surfaceEast         Float            @default(0)
-  surfaceTvd          Float            @default(0)
+  surfaceNorth        Float?
+  surfaceEast         Float?
+  surfaceTvd          Float?
   latitude            Float?
   longitude           Float?
   externalSource      String?

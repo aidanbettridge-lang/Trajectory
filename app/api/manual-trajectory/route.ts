@@ -1,11 +1,3 @@
 import {NextResponse} from "next/server";
-import {requirePlan} from "@/lib/auth/access";
-import {buildManualTrajectory} from "@/lib/engineering/manual-sections";
-import {evaluateTrajectoryCandidate} from "@/lib/engineering/solver";
-export async function POST(req:Request){
-  const b=await req.json();await requirePlan(String(b.planId),true);
-  try{
-    const survey=buildManualTrajectory(b.sections||[],b.options||{}),candidate=evaluateTrajectoryCandidate(survey,b.context||{}, {mode:"manual",sectionCount:(b.sections||[]).length},"manual","Manual design");
-    return NextResponse.json({candidate});
-  }catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Manual trajectory calculation failed."},{status:422})}
-}
+const disabled=()=>NextResponse.json({error:"This legacy endpoint is disabled in v0.2.0. Use the standalone design workspace; advanced and WellLens functionality is deferred."},{status:410});
+export async function POST(){return disabled();}

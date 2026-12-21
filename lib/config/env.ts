@@ -1,7 +1,8 @@
 const bool=(v:string|undefined,f=false)=>v==null?f:["1","true","yes","on"].includes(v.toLowerCase());
 export const env={
-  authMode:(process.env.AUTH_MODE||"demo") as "demo"|"supabase",
+  authMode:(process.env.AUTH_MODE||"supabase") as "demo"|"supabase",
   betaMode:bool(process.env.TRAJECTORY_BETA_MODE,true),
+  signupEnabled:bool(process.env.TRAJECTORY_ENABLE_SIGNUP,false),
   appUrl:process.env.NEXT_PUBLIC_APP_URL||"http://localhost:3000",
   databaseUrl:process.env.DATABASE_URL||"",
   supabase:{

@@ -1,2 +1,3 @@
-import {NextResponse} from "next/server";import {prisma} from "@/lib/db/prisma";import {requireProject} from "@/lib/auth/access";import {parseGeoJsonFeatureCollection,parseKml} from "@/lib/engineering/geojson";
-export async function POST(req:Request,{params}:{params:Promise<{projectId:string}>}){const {projectId}=await params;await requireProject(projectId,true);const b=await req.json(),features=b.kml?parseKml(String(b.kml)):parseGeoJsonFeatureCollection(b.geojson),category=String(b.category||"permit");const rows=[];for(const [i,f] of features.entries())rows.push(await prisma.spatialFeature.create({data:{projectId,name:String(f.properties?.name||`${category} ${i+1}`),category,geometry:f.geometry,buffer:b.buffer==null?null:Number(b.buffer),rule:b.rule||null,source:String(b.source||"GeoJSON")}}));return NextResponse.json({count:rows.length,features:rows},{status:201})}
+import {NextResponse} from "next/server";
+const disabled=()=>NextResponse.json({error:"This legacy endpoint is disabled in v0.2.0. Use the standalone design workspace; advanced and WellLens functionality is deferred."},{status:410});
+export async function POST(){return disabled();}

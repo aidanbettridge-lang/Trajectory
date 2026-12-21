@@ -1,2 +1,3 @@
-import {NextResponse} from "next/server";import {prisma} from "@/lib/db/prisma";import {requirePlan} from "@/lib/auth/access";
-export async function POST(req:Request,{params}:{params:Promise<{planId:string}>}){const {planId}=await params,{plan}=await requirePlan(planId,true),b=await req.json();const row=await prisma.offsetLink.create({data:{planId:plan.id,subjectWellId:plan.wellId,externalSource:String(b.externalSource||"upload"),externalWellId:b.externalWellId?String(b.externalWellId):null,externalSurveyId:b.externalSurveyId?String(b.externalSurveyId):null,surveySnapshot:b.surveySnapshot||null,dataQuality:String(b.dataQuality||"B"),uncertaintySettings:b.uncertaintySettings||null,included:b.included!==false}});return NextResponse.json(row,{status:201})}
+import {NextResponse} from "next/server";
+const disabled=()=>NextResponse.json({error:"This legacy endpoint is disabled in v0.2.0. Use the standalone design workspace; advanced and WellLens functionality is deferred."},{status:410});
+export async function POST(){return disabled();}

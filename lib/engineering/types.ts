@@ -1,6 +1,6 @@
 export type Vec3={north:number;east:number;tvd:number};
 export type SurveyStation={
-  md:number;inc:number;azi:number;tvd:number;north:number;east:number;verticalSection:number;dls:number;buildRate:number;turnRate:number;label?:string;
+  md:number;inc:number;azi:number;tvd:number;north:number;east:number;verticalSection:number;dls:number;buildRate:number;turnRate:number;label?:string;vsAzimuth?:number;vsOriginNorth?:number;vsOriginEast?:number;
 };
 export type SurveyInput={md:number;inc:number;azi:number;label?:string};
 export type TargetInput={id?:string;name:string;north:number;east:number;tvd:number;tolerance?:number;incMin?:number;incMax?:number;aziMin?:number;aziMax?:number;isHard?:boolean};

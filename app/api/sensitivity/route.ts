@@ -1,2 +1,3 @@
-import {NextResponse} from "next/server";import {prisma} from "@/lib/db/prisma";import {requirePlan} from "@/lib/auth/access";import {runSensitivity} from "@/lib/engineering/scenarios";
-export async function POST(req:Request){const b=await req.json();await requirePlan(String(b.planId),true);const results=runSensitivity(b.input,b.variables||[]),row=await prisma.sensitivityRun.create({data:{planId:String(b.planId),name:String(b.name||"Sensitivity"),variables:b.variables||[],results:results as any,status:"complete"}});return NextResponse.json({id:row.id,results});}
+import {NextResponse} from "next/server";
+const disabled=()=>NextResponse.json({error:"This legacy endpoint is disabled in v0.2.0. Use the standalone design workspace; advanced and WellLens functionality is deferred."},{status:410});
+export async function POST(){return disabled();}
