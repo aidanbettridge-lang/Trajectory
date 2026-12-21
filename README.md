@@ -1,6 +1,6 @@
-# EngiWell Trajectory v0.2.0 — standalone development build
+# EngiWell Trajectory v0.2.1 — standalone development build (Render hotfix)
 
-This is a substantial implementation of the attached **Complete v1.0 Development Prompt, Rev1**, on the v0.1.2 baseline. It is **not a v1.0-complete or production/operationally accepted release**. Read `RELEASE-v0.2.0.md`, `docs/V020-TRACEABILITY.md` and `docs/V020-DEPLOYMENT.md` before deploying. Earlier release notes and design docs are historical; the v0.2.0 documentation supersedes them.
+This is a substantial implementation of the attached **Complete v1.0 Development Prompt, Rev1**, on the v0.1.2 baseline. It is **not a v1.0-complete or production/operationally accepted release**. Read `RELEASE-v0.2.1.md`, `RELEASE-v0.2.0.md`, `docs/V020-TRACEABILITY.md` and `docs/V020-DEPLOYMENT.md` before deploying. Earlier release notes and design docs are historical; the v0.2.0 documentation and v0.2.1 hotfix notes supersede them. The v0.2.1 release notes take precedence for current build commands and test results.
 
 ## Main changes
 
@@ -16,12 +16,12 @@ This is a substantial implementation of the attached **Complete v1.0 Development
 Set the variables in `.env.example` on a **separate Trajectory database**. Never point either database connection string at WellLens. Copy the file to `.env` locally, not into Git.
 
 ```sh
-npm install
+npm ci --include=dev
 npx prisma generate
 npm run check
 ```
 
-The source environment had no npm registry access. A complete lockfile, actual dependency typecheck/build, PostgreSQL migration rehearsal, browser/authentication acceptance and independent engineering review are outstanding. The local regression tests do not replace those gates.
+The v0.2.1 hotfix includes an npm-generated lockfile and has passed the dependency-aware typecheck, planning/session tests and Next.js production build. PostgreSQL migration rehearsal, browser/authentication acceptance, security remediation, Chromium/PDF and independent engineering review remain outstanding. See `RELEASE-v0.2.1.md`. The local regression tests do not replace those gates.
 
 For a **fresh empty** Trajectory database, after staging validation:
 
@@ -34,7 +34,7 @@ For an **existing v0.1.2 db-pushed database**, do NOT run `migrate deploy` befor
 
 ## Render
 
-- Build: `npm install && npx prisma generate && npm run check`
+- Build: `npm ci --include=dev && npx prisma generate && npm run check`
 - Pre-deploy: `npx prisma migrate deploy` **only after completing the one-time verified baseline procedure** for existing databases.
 - Start: `npm run start`
 - Health: `/api/health` (liveness only, not database readiness)

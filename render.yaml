@@ -2,8 +2,10 @@ services:
   - type: web
     name: engiwell-trajectory
     env: node
-    buildCommand: npm install && npx prisma generate && npm run check
-    preDeployCommand: npx prisma migrate deploy
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run check
+    # Existing database: enable preDeployCommand ONLY after verified baseline reconciliation.
+    # Fresh database: enable after staging migration rehearsal.
+    # preDeployCommand: npx prisma migrate deploy
     startCommand: npm run start
     healthCheckPath: /api/health
     envVars:
