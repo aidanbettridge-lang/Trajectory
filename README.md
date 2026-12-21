@@ -1,191 +1,48 @@
-# EngiWell Trajectory SaaS
+# EngiWell Trajectory v0.2.0 — standalone development build
 
-Standalone cloud SaaS for constraint-driven well trajectory planning, anti-collision screening, operational replanning and multi-solution optimisation.
+This is a substantial implementation of the attached **Complete v1.0 Development Prompt, Rev1**, on the v0.1.2 baseline. It is **not a v1.0-complete or production/operationally accepted release**. Read `RELEASE-v0.2.0.md`, `docs/V020-TRACEABILITY.md` and `docs/V020-DEPLOYMENT.md` before deploying. Earlier release notes and design docs are historical; the v0.2.0 documentation supersedes them.
 
-**Product boundary:** EngiWell Trajectory is a separate SaaS product line. It has its own application code, PostgreSQL database, deployment, product entitlement model and release lifecycle. It may reuse the same EngiWell Supabase Auth tenant for a common identity experience, but it does **not** read or write WellLens application tables directly.
+## Main changes
 
-## v0.1.2 deployment update
+- New plan-owned engineering design workspace: coordinate frame, offshore reference elevations, north reference, targets, independent/scoped limits, formations, casing shoes and hole sections, manual sections and bounded J/S/horizontal/3D template searches.
+- Strict minimum-curvature calculation, arc interpolation, thin-layer boundary intersections, independent build/drop/turn limits, MD/TVD inspection and geometric offset screening.
+- Standalone CSV/paste and restricted values-only XLSX planned/offset survey imports, worksheet selection, original source preserved in revision design basis, CSV/XLSX/JSON and PDF export.
+- Server-authoritative candidate generation and revision save; immutable design/result snapshots, content hashes, transactional save, optional approval of saved validated draft, historical exports.
+- Hardened identity, entitlement and tenant checks; fail-closed WellLens and advanced legacy endpoints; no WellLens changes. New signups are disabled by default for staging safety.
+- Version-controlled migrations, including a baseline for v0.1.2 deployments originally initialised by `prisma db push`.
 
-This complete package includes the v0.1.1 build corrections and the Next.js 16/Supabase session-refresh fix, with explicitly typed cookie callbacks. See `RELEASE-v0.1.2.md` for deployment and testing instructions.
+## Setup and staging (Node 22–24; npm 10+)
 
-For an existing, already initialised Trajectory database, use the normal Render build command `npm install && npx prisma generate && npm run build` and start command `npm run start`. No database schema changes are included. Do not repeat `prisma db push` on routine deployments. The application remains an evaluation build; keep `AUTH_MODE=supabase` explicitly configured on Render and do not enable the WellLens bridge or use operational well data until security and engineering acceptance checks are complete.
+Set the variables in `.env.example` on a **separate Trajectory database**. Never point either database connection string at WellLens. Copy the file to `.env` locally, not into Git.
 
-## Implemented scope
-
-The codebase implements the development specification through the v1.4 product architecture:
-
-- v1.0: project coordinate metadata, targets, hard/soft waypoints, deterministic manual trajectory sections, minimum-curvature trajectory engine, J-profile automatic solver, DLS/inc/azimuth constraints, formation constraints, editable casing-point windows, survey CSV/XLSX import, 2D plan/section plots, interactive 3D view, survey table, continuous 3D closest-approach screening, PDF/XLSX reporting, revisioned plans and organisation-scoped security.
-- v1.1: survey-programme/error-model data structures, legacy-well quality classification, an isolated ISCWSA uncertainty/clearance service interface, EOU covariance output, Separation Factor clearance output and ladder plotting. The service is deliberately unavailable rather than approximated if it is not deployed/configured.
-- v1.2: planar formation geometry support, fault/exclusion/boundary domain logic, spatial feature storage, GeoJSON/KML import/export and a provider-independent map/spatial-context view.
-- v1.3: actual-vs-plan comparison, projection ahead, replan-from-current-survey workspace/API that preserves the drilled prefix, and sidetrack parent/child wellbore workflow.
-- v1.4: multiple feasible solutions, weighted optimisation, scenario comparison, sensitivity runs and transparent directional-complexity scoring.
-
-See `docs/IMPLEMENTATION-STATUS.md` for the distinction between implemented code and production configuration/acceptance work.
-
-## Architecture
-
-```text
-                   +----------------------------+
-                   | Shared EngiWell Auth       |
-                   | Supabase Auth (optional)   |
-                   +-------------+--------------+
-                                 |
-               +-----------------v-----------------+
-               | EngiWell Trajectory SaaS          |
-               | Next.js / React / Prisma           |
-               | Dedicated Trajectory PostgreSQL DB |
-               +---------+------------------+-------+
-                         |                  |
-              server-to-server       engineering service
-                         |                  |
-              +----------v------+    +------v----------------+
-              | WellLens Bridge |    | Uncertainty Service   |
-              | API contract    |    | FastAPI + welleng      |
-              +----------+------+    +------------------------+
-                         |
-              +----------v----------------+
-              | WellLens SaaS             |
-              | Separate app + database   |
-              +---------------------------+
-```
-
-The WellLens bridge is supplied as a separate patch package. Trajectory never receives WellLens database credentials.
-
-## Local setup
-
-Prerequisites:
-
-- Node.js 24 or compatible version supported by the selected deployment environment
-- PostgreSQL/Supabase database dedicated to EngiWell Trajectory
-- npm
-- Python 3.11+ only if v1.1 uncertainty/ISCWSA calculations are enabled
-
-```bash
-cp .env.example .env
+```sh
 npm install
 npx prisma generate
-npx prisma migrate dev --name init
-npm run prisma:seed
-npm run dev
+npm run check
 ```
 
-For production, create and review a checked-in Prisma migration from the supplied schema before running `prisma migrate deploy`.
+The source environment had no npm registry access. A complete lockfile, actual dependency typecheck/build, PostgreSQL migration rehearsal, browser/authentication acceptance and independent engineering review are outstanding. The local regression tests do not replace those gates.
 
-`AUTH_MODE=demo` is for local engineering evaluation only. Set `AUTH_MODE=supabase` for hosted use.
+For a **fresh empty** Trajectory database, after staging validation:
 
-## Separate database requirement
-
-`DATABASE_URL` and `DIRECT_URL` **must point to the EngiWell Trajectory database**. Do not point them at the WellLens database.
-
-The Trajectory database stores external WellLens identifiers/snapshots only when an engineer explicitly links an offset or publishes an approved plan.
-
-## Shared EngiWell identity
-
-To provide a seamless product experience without coupling application data, configure Trajectory with the same Supabase Auth tenant used by other EngiWell products:
-
-```env
-AUTH_MODE=supabase
-NEXT_PUBLIC_SUPABASE_URL=...
-NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-SUPABASE_URL=...
-SUPABASE_ANON_KEY=...
-SUPABASE_SERVICE_ROLE_KEY=...
+```sh
+npx prisma migrate deploy
+npm run start
 ```
 
-Users still receive Trajectory-specific organisation membership and product entitlement records in the Trajectory database.
+For an **existing v0.1.2 db-pushed database**, do NOT run `migrate deploy` before baselining. Follow `docs/V020-DEPLOYMENT.md` exactly; verify schema against the archived baseline and back up first. Never use `db push --accept-data-loss`, `migrate reset` or an automatic destructive migration.
 
-## WellLens integration
+## Render
 
-Deploy the separate `WellLens-Trajectory-Bridge-v0.17.25` patch into WellLens, then configure:
+- Build: `npm install && npx prisma generate && npm run check`
+- Pre-deploy: `npx prisma migrate deploy` **only after completing the one-time verified baseline procedure** for existing databases.
+- Start: `npm run start`
+- Health: `/api/health` (liveness only, not database readiness)
 
-```env
-WELLLENS_API_URL=https://welllens.engiwell.io
-WELLLENS_INTEGRATION_SECRET=<high-entropy-server-secret>
-```
+Use `AUTH_MODE=supabase`, the exact external `NEXT_PUBLIC_APP_URL`, the dedicated Supabase credentials, `TRAJECTORY_BETA_MODE=true` for controlled staging and `TRAJECTORY_ENABLE_SIGNUP=false` unless explicitly testing signup. Do not enable legacy integration settings. Configure Supabase email confirmation and the site/redirect URL for your staging domain. See deployment document.
 
-The bridge supports:
+## Test workflow
 
-- organisation-linked listing of WellLens wells;
-- retrieving normalised directional survey stations;
-- capturing an immutable survey snapshot when selected as an offset;
-- publishing an approved EngiWell Trajectory survey to a bridge record in WellLens.
+Open dashboard → project → create draft well plan. Define/confirm the coordinate/datum setup, configure target and explicit global hard DLS rule (editable example templates available), add other rules and geological/casing/hole sections, choose profile or import planned survey. Add offset surveys independently and acknowledge geometric coverage/limitations. Calculate, inspect outcomes and plots, save a revision, export validated draft or optionally approve. For the supplied synthetic fixture, use `fixtures/` and the documentation. Legacy revisions remain in the database but are not treated as server-validated v0.2.0 snapshots.
 
-The current WellLens v0.17.25 well model does not provide a guaranteed absolute surface coordinate/CRS for every well. Trajectory therefore refuses to use an imported WellLens trajectory for meaningful closest-approach screening until absolute surface North/East are supplied in the active project CRS. It never silently assumes `(0,0)`.
-
-See `docs/WELLLENS-INTEGRATION.md`.
-
-## ISCWSA / uncertainty service
-
-Start the optional engineering service separately:
-
-```bash
-cd services/uncertainty
-python -m venv .venv
-. .venv/bin/activate
-pip install -r requirements.txt
-UNCERTAINTY_SERVICE_TOKEN=local-development-token uvicorn main:app --host 0.0.0.0 --port 8010
-```
-
-Then configure the Next.js application:
-
-```env
-UNCERTAINTY_SERVICE_URL=http://localhost:8010
-UNCERTAINTY_SERVICE_TOKEN=local-development-token
-```
-
-The service currently exposes:
-
-- `POST /eou`
-- `POST /clearance`
-- `GET /models`
-- `GET /health`
-
-It uses `welleng==0.29.0` with the `ISCWSA MWD Rev5.11` model string. Before commercial release, run the supplied/official diagnostic datasets in your controlled CI environment and document numerical acceptance tolerances. Do not describe the product as ISCWSA-certified unless such certification is separately obtained.
-
-## Engineering tests
-
-After dependencies are installed:
-
-```bash
-npm run test:engineering
-npm run typecheck
-npm run build
-```
-
-The dependency-free engineering core can also be compiled separately with TypeScript. The implementation package was checked with vertical/horizontal minimum-curvature cases, a 100 m parallel-well closest-approach case and multi-candidate solver generation.
-
-## Reporting
-
-`GET /api/reports/plan?planId=<id>&format=xlsx`
-
-Produces workbook sheets for:
-
-- Summary
-- Survey
-- Targets
-- Constraints
-- Formation Intersections
-- Casing
-- Anti-Collision
-- Assumptions
-- Scenarios
-
-`format=pdf` renders the trajectory-plan report through Puppeteer.
-
-## Deployment
-
-The repository includes `render.yaml` as a starting point. Recommended production topology:
-
-- one Render web service for the Next.js SaaS;
-- a separate Supabase/PostgreSQL project/database for Trajectory;
-- one small private/internal service for uncertainty calculations;
-- WellLens deployed independently with the bridge endpoints;
-- server-only integration secrets in each product.
-
-Do not make the uncertainty service public without authentication/rate limiting.
-
-## Engineering governance
-
-Core trajectory calculations are deterministic. The product intentionally does not use an LLM to create engineering survey coordinates. Calculation provenance is stored on plan revisions. Approved revisions are immutable in normal workflow; a changed plan becomes a new revision.
-
-This software is engineering decision support and must be reviewed by competent engineering personnel before operational use.
+All calculations are experimental design aids, not operational direction, drilling authority or collision safety certification. No EOU/SF or live operational replan in this version.

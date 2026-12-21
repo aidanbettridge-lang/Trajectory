@@ -6,6 +6,14 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const path = request.nextUrl.pathname;
 
+  if (path.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method || "GET")) {
+    const origin = request.headers.get("origin");
+    const fetchSite = request.headers.get("sec-fetch-site");
+    const expected = new URL(env.appUrl).origin;
+    if (origin !== expected || fetchSite === "cross-site") return NextResponse.json({error:"Cross-origin mutation denied."},{status:403});
+    const length=Number(request.headers.get("content-length")||0);
+    if(length>5_000_000)return NextResponse.json({error:"Request exceeds 5 MB."},{status:413});
+  }
   // Login, registration and logout write their own cookies. Health checks
   // must not depend on an authentication service request.
   if (env.authMode !== "supabase" || path === "/api/health" ||
@@ -48,6 +56,7 @@ export async function proxy(request: NextRequest) {
   // refreshes an expired session. Keep the downstream requireSession /
   // requireOrg / requirePlan checks: this proxy is not an authorisation gate.
   await supabase.auth.getUser();
+  response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 

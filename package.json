@@ -1,9 +1,9 @@
 {
   "name": "engiwell-trajectory-saas",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Standalone EngiWell Trajectory SaaS - constraint-driven well trajectory planning, anti-collision and optimisation",
+  "description": "EngiWell Trajectory standalone engineering planning development release",
   "engines": {
     "node": ">=22 <25",
     "npm": ">=10"
@@ -19,9 +19,11 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "tsx prisma/seed.ts",
     "test:engineering": "node --import tsx scripts/engineering-self-test.ts",
-    "test": "npm run typecheck && npm run test:engineering && npm run test:session",
+    "test": "npm run typecheck && npm run test:planning && npm run test:session",
     "check": "npm run test && npm run build",
-    "test:session": "node scripts/session-refresh-self-test.cjs"
+    "test:session": "node scripts/session-refresh-self-test.cjs",
+    "test:planning": "node scripts/planning-self-test.cjs",
+    "test:legacy": "npm run test:engineering"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -35,7 +37,6 @@
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "xlsx": "0.18.5",
     "zod": "3.23.8",
     "puppeteer": "22.15.0"
   },

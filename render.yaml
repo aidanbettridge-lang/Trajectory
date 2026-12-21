@@ -2,12 +2,24 @@ services:
   - type: web
     name: engiwell-trajectory
     env: node
-    buildCommand: npm install && npx prisma generate && npm run build
+    buildCommand: npm install && npx prisma generate && npm run check
+    preDeployCommand: npx prisma migrate deploy
     startCommand: npm run start
     healthCheckPath: /api/health
-  - type: web
-    name: engiwell-trajectory-uncertainty
-    env: python
-    rootDir: services/uncertainty
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: AUTH_MODE
+        value: supabase
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: TRAJECTORY_BETA_MODE
+        value: 'true'
+      - key: TRAJECTORY_ENABLE_SIGNUP
+        value: 'false'
